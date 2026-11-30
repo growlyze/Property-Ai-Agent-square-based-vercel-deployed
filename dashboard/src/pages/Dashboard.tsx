@@ -20,6 +20,7 @@ import PaymentsIcon from '@mui/icons-material/Payments';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import api from '../services/api';
+import SquarePaymentsPanel from '../components/square/SquarePaymentsPanel';
 
 /**
  * Home dashboard: the portfolio at a glance. All figures come from
@@ -240,6 +241,8 @@ const Dashboard: React.FC = () => {
           to="/tenant-screening"
         />
       </Box>
+
+      <SquarePaymentsPanel />
 
       {rent.failedCount > 0 && (
         <Alert severity="warning" sx={{ mb: 2.5, border: '1px solid var(--color-border-default)' }}>

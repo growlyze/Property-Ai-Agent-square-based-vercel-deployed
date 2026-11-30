@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --workspace=backend --workspace=dashboard --include-workspace-root --no-audit --no-fund",
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "build",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "{node_modules/.prisma/client/**,backend/prisma/schema.prisma}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api" },
+    { "source": "/uploads/:path*", "destination": "/api" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/cron/daily", "schedule": "0 6 * * *" }
+  ]
+}

@@ -4,7 +4,8 @@ import { authMiddleware } from '../middleware/authMiddleware';
 import * as imageController from '../controllers/imageController';
 
 const router = Router();
-const upload = multer({ dest: 'uploads/' });
+// Vercel's filesystem is read-only except /tmp.
+const upload = multer({ dest: process.env.VERCEL === '1' ? '/tmp/uploads/' : 'uploads/' });
 
 // @route   POST api/listings/:listingId/images
 // @desc    Upload an image for a listing

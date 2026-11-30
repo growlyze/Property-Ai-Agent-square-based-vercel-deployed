@@ -409,7 +409,7 @@ export interface PaymentMethod {
   id: string;
   tenantId: string;
   type: 'card' | 'bank_account' | 'paypal';
-  processor: 'stripe' | 'paypal' | 'ach';
+  processor: 'square' | 'paypal' | 'ach';
   last4?: string;
   brand?: string;
   expiryMonth?: number;
@@ -429,7 +429,7 @@ export interface PaymentTransaction {
   amount: number;
   currency: 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD';
   status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'refunded';
-  processor: 'stripe' | 'paypal' | 'ach';
+  processor: 'square' | 'paypal' | 'ach';
   processorTransactionId: string;
   paymentMethodId?: string;
   description?: string;
@@ -487,7 +487,7 @@ export interface PaymentFilters {
 export interface CreatePaymentMethodData {
   tenantId: string;
   type: 'card' | 'bank_account' | 'paypal';
-  processor: 'stripe' | 'paypal' | 'ach';
+  processor: 'square' | 'paypal' | 'ach';
   token: string; // From payment processor
   isDefault?: boolean;
   metadata?: Record<string, any>;
@@ -2221,12 +2221,12 @@ export const dashboardService = {
 
   // Payment Processor Configuration
   getPaymentProcessorConfig: async (): Promise<{
-    stripe: {enabled: boolean, publicKey?: string};
+    square: {enabled: boolean, applicationId?: string};
     paypal: {enabled: boolean, clientId?: string};
     ach: {enabled: boolean};
   }> => {
     const response = await api.get<{
-      stripe: {enabled: boolean, publicKey?: string};
+      square: {enabled: boolean, applicationId?: string};
       paypal: {enabled: boolean, clientId?: string};
       ach: {enabled: boolean};
     }>('/payments/config');
@@ -2234,7 +2234,7 @@ export const dashboardService = {
   },
 
   updatePaymentProcessorConfig: async (config: {
-    stripe?: {enabled: boolean};
+    square?: {enabled: boolean};
     paypal?: {enabled: boolean};
     ach?: {enabled: boolean};
   }): Promise<void> => {

@@ -30,7 +30,7 @@ class VendorController {
   /**
    * GET /api/vendors/me — the signed-in VENDOR's own profile plus job / quote /
    * payment stats. The login is linked through `Vendor.contactPersonId`.
-   * Never returns the Stripe account id or contact-person account data.
+   * Never returns payout details or contact-person account data.
    */
   public async getMe(req: Request, res: Response): Promise<void> {
     if (!isVendor(req)) {
@@ -128,7 +128,7 @@ class VendorController {
   /**
    * GET /api/vendors/:id — operators, or the vendor viewing itself. Returns
    * business fields only: previously the whole row (including
-   * `stripeAccountId`) went to any logged-in user.
+   * `payoutMethod`) went to any logged-in user.
    */
   public async getProfile(req: Request, res: Response): Promise<void> {
     const { id } = req.params;

@@ -8,6 +8,8 @@ import EmergencyWebSocketService from './services/emergencyWebSocket.service';
 import VoicemailService from './services/voicemailService';
 import { rentCollectionService } from './services/rentCollection.service';
 import { documentExpirationService } from './services/documentExpiration.service';
+import { runMonthlyRentInvoices } from './services/square/squarePayments.service';
+import { scheduleJob } from 'node-schedule';
 import './services/pubSub.service';
 // const cleanupSchedulerService = require('./services/cleanupSchedulerService');
 import { closeCache } from './utils/cache';
@@ -51,6 +53,12 @@ const startServer = async () => {
 
     // Initialize Document Expiration service
     documentExpirationService.initialize();
+
+    // Square rent invoices (daily, idempotent per lease per month). On Vercel the
+    // same job runs from Vercel Cron via GET /api/cron/daily instead.
+    scheduleJob('15 0 * * *', () => {
+      runMonthlyRentInvoices().catch((err) => console.error('Square rent invoices failed:', err));
+    });
 
     // Initialize Report Scheduler service
     // schedulerService.start();

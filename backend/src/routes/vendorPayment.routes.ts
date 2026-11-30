@@ -20,6 +20,4 @@ router.get(
   vendorPaymentController.getPaymentHistory
 );
 
-router.post('/stripe-webhooks', vendorPaymentController.handleStripeWebhook);
-
 export default router;

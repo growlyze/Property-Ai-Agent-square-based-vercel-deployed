@@ -17,7 +17,8 @@ Growlyze Property AI Agent is a comprehensive property management platform with 
 - Database: PostgreSQL (Prisma ORM) + MongoDB (Mongoose)
 - Cache: Redis
 - AI/ML: Python integration for predictive analytics, Google Gemini, Hugging Face
-- External APIs: AWS S3, Google Cloud Speech, Twilio, Stripe, DocuSign
+- Payments: Square (cards on file, repair charges, rent invoices, refunds) - see DEPLOY-VERCEL.md
+- External APIs: AWS S3, Google Cloud Speech, Twilio, DocuSign
 - Queue: BullMQ for background jobs
 - Monitoring: OpenTelemetry, Prometheus
 
@@ -122,6 +123,7 @@ npm run test:coverage # Run tests with coverage
 
 ## Deployment
 
+- **Vercel (primary)**: dashboard as static site + the Express API as one serverless function (`api/index.js` -> `backend/src/vercel.ts`), Vercel Cron for daily jobs. See DEPLOY-VERCEL.md.
 - **CI/CD**: GitHub Actions workflows for each component
 - **Docker**: Containerized deployment with docker-compose
 - **Infrastructure**: Terraform for cloud infrastructure (GCP)

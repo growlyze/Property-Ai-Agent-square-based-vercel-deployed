@@ -19,7 +19,11 @@ let worker: Worker | null = null;
 // importing this module under test is side-effect free.
 export let socialMediaQueue: Queue | null = null;
 
-if (!isTest) {
+// Without REDIS_URL (e.g. Vercel serverless with no Redis) the queue stays off
+// instead of retrying a localhost connection forever.
+const redisConfigured = !!process.env.REDIS_URL || process.env.VERCEL !== '1';
+
+if (!isTest && redisConfigured) {
   connection = new IORedis(process.env.REDIS_URL || 'redis://localhost:6379', {
     maxRetriesPerRequest: null,
   });

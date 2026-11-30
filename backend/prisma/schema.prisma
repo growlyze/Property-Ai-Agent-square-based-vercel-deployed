@@ -2,7 +2,9 @@
 // after the migration is complete
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "rhel-openssl-3.0.x" is the Vercel serverless runtime (Amazon Linux 2023).
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -285,6 +287,7 @@ model Lease {
   User            User           @relation(fields: [tenantId], references: [id])
   TenantRating    TenantRating[]
   Transaction     Transaction[]
+  SquarePayments  SquarePayment[]
 }
 
 model MaintenanceRequest {
@@ -543,11 +546,15 @@ model Rental {
   ownerId            String
   createdById        String
   whiteLabelConfigId String?
+  /// Square location that collects this property's payments. Null falls back
+  /// to the SQUARE_LOCATION_ID environment default.
+  squareLocationId   String?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
   // Relations
   Appliances             Appliance[]
+  SquarePayments         SquarePayment[]
   Applications           Application[]
   BusinessHours          BusinessHours[]
   Deliveries             Delivery[]
@@ -838,7 +845,7 @@ model User {
   settings                                 Json?
   lastLogin                                DateTime?
   refreshToken                             String?
-  stripeCustomerId                         String?                   @unique
+  squareCustomerId                         String?                   @unique
   pushToken                                String?
   // Enhanced security fields for Epic 14
   sessionTimeout                           Int?                      @default(3600000) // 1 hour in ms
@@ -903,6 +910,9 @@ model User {
 
   // User Templates for Epic 23
   UserTemplates                            UserTemplate[]
+  // Square payments
+  SquareCards                              SquareCard[]
+  SquarePayments                           SquarePayment[]
 
   @@index([email])
   @@index([isActive])
@@ -927,7 +937,9 @@ model Vendor {
   longitude               Float?
   standardRate            Float?
   availability            String
-  stripeAccountId         String?                   @unique
+  // Square collects from customers only (no Connect-style payouts), so vendors
+  // are paid outside the platform and the payout is recorded here.
+  payoutMethod            String?
   EmergencyRoutingRule    EmergencyRoutingRule[]
   User                    User?                     @relation(fields: [contactPersonId], references: [id])
   VendorPayment           VendorPayment[]
@@ -1009,6 +1021,7 @@ model WorkOrder {
   MaintenanceRequest      MaintenanceRequest        @relation(fields: [maintenanceRequestId], references: [id])
   WorkOrderAssignment     WorkOrderAssignment[]
   WorkOrderQuote          WorkOrderQuote[]
+  SquarePayment           SquarePayment?
 }
 
 model WorkOrderAssignment {
@@ -2136,4 +2149,92 @@ model LeadSource {
   updatedAt  DateTime @updatedAt
 
   @@index([source])
+}
+
+
+// ---------------------------------------------------------------------------
+// Square payments
+// ---------------------------------------------------------------------------
+
+/// A card saved on file in Square for a user (tenant). Card numbers never
+/// touch our servers: the browser tokenizes with the Square Web Payments SDK
+/// and we store only Square's card id plus display details.
+model SquareCard {
+  id           String   @id @default(cuid())
+  userId       String
+  squareCardId String   @unique
+  brand        String?
+  last4        String?
+  expMonth     Int?
+  expYear      Int?
+  isDefault    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  User         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One money movement through Square: a repair charged on completion, or a
+/// monthly rent invoice. `workOrderId` is unique so a work order can never be
+/// charged twice; `[leaseId, period]` is unique so a month is invoiced once.
+model SquarePayment {
+  id               String              @id @default(cuid())
+  kind             SquarePaymentKind
+  status           SquarePaymentStatus @default(PENDING)
+  amountCents      Int
+  currency         String              @default("USD")
+  description      String?
+  payerId          String
+  rentalId         String
+  workOrderId      String?             @unique
+  leaseId          String?
+  period           String?             /// rent month, "YYYY-MM"
+  squareLocationId String?
+  squarePaymentId  String?             @unique
+  squareOrderId    String?
+  squareInvoiceId  String?             @unique
+  squareCardId     String?
+  invoiceUrl       String?
+  receiptUrl       String?
+  refundedCents    Int                 @default(0)
+  attempts         Int                 @default(0)
+  failureReason    String?
+  /// True while a person has to act (declined card, unpaid invoice, error).
+  needsAttention   Boolean             @default(false)
+  completedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  Payer            User                @relation(fields: [payerId], references: [id])
+  Rental           Rental              @relation(fields: [rentalId], references: [id])
+  WorkOrder        WorkOrder?          @relation(fields: [workOrderId], references: [id])
+  Lease            Lease?              @relation(fields: [leaseId], references: [id])
+
+  @@unique([leaseId, period])
+  @@index([status])
+  @@index([needsAttention])
+  @@index([rentalId])
+  @@index([payerId])
+}
+
+/// Square webhook event ids already processed. Square retries deliveries, so
+/// inserting the id first makes every handler run at most once per event.
+model SquareWebhookEvent {
+  eventId    String   @id
+  type       String
+  receivedAt DateTime @default(now())
+}
+
+enum SquarePaymentKind {
+  REPAIR
+  RENT
+}
+
+enum SquarePaymentStatus {
+  PENDING    // charge or invoice in flight
+  COMPLETED  // money collected
+  FAILED     // card declined / error, no invoice yet
+  INVOICED   // Square invoice sent, waiting for the customer
+  REFUNDED   // fully refunded
+  CANCELED   // invoice or charge cancelled
 }

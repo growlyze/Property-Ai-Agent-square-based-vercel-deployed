@@ -110,16 +110,16 @@ export const PUBLIC_API_PATHS: readonly string[] = [
   '/search/units',
   '/search/property-types',
 
-  // --- Payment-provider webhooks (authenticated by provider SIGNATURE, not JWT) ---
-  // Stripe cannot present a user JWT. Both webhook handlers therefore authenticate
-  // the request with the provider signature over the RAW request bytes
-  // (`req.rawBody`, captured by the `verify` hook on express.json in src/app.ts):
-  //   - paymentController.handleWebhook          -> paymentService.processPaymentWebhook
-  //   - vendorPayment.controller.handleStripeWebhook -> vendorPaymentService.verifyWebhookSignature
-  // Each fails closed with HTTP 400 when the signature/raw body is missing or the
-  // signature does not verify. Neither trusts the parsed `req.body`.
-  '/payments/webhooks',
-  '/vendor-payments/stripe-webhooks',
+  // --- Square webhook (authenticated by provider SIGNATURE, not JWT) ---
+  // Square cannot present a user JWT. routes/square.routes.ts verifies the
+  // `x-square-hmacsha256-signature` HMAC over the RAW request bytes
+  // (`req.rawBody`, captured by the `verify` hook on express.json in src/app.ts)
+  // and fails closed with HTTP 401 when it is missing or does not verify.
+  '/square/webhook',
+
+  // --- Scheduled jobs (authenticated by CRON_SECRET bearer, not a user JWT) ---
+  // routes/cron.routes.ts rejects any request without the exact secret.
+  '/cron/*',
 ];
 
 /** True when `path` matches an allowlist entry (exact, or `prefix/*`). */

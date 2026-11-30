@@ -11,8 +11,8 @@ declare global {
        * The exact, unparsed request body bytes.
        *
        * Populated by the `verify` hook on `express.json()` in `src/app.ts`. It is
-       * required by Stripe's `webhooks.constructEvent`, which authenticates a
-       * webhook by recomputing a signature over the exact bytes Stripe sent.
+       * required by the Square webhook check, which authenticates a
+       * webhook by recomputing an HMAC over the exact bytes Square sent.
        * A parsed (`req.body`) object has already been deserialized and cannot be
        * re-serialized byte-for-byte, so it can never be used for verification.
        */

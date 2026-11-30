@@ -152,10 +152,10 @@ describe('SecureCredentials', () => {
         onerror: null,
       }));
 
-      const testData = { apiKey: 'sk_test_123', secret: 'secret_value' };
-      const id = await secureCredentials.storeCredential('payment', 'stripe', testData);
+      const testData = { apiKey: 'EAAAtest123', secret: 'secret_value' };
+      const id = await secureCredentials.storeCredential('payment', 'square', testData);
 
-      expect(id).toMatch(/^payment_stripe_\d+$/);
+      expect(id).toMatch(/^payment_square_\d+$/);
       expect(mockStore.put).toHaveBeenCalled();
     });
 
@@ -167,10 +167,10 @@ describe('SecureCredentials', () => {
         },
       }));
 
-      const testData = { apiKey: 'sk_test_123' };
+      const testData = { apiKey: 'EAAAtest123' };
 
       await expect(
-        secureCredentials.storeCredential('payment', 'stripe', testData)
+        secureCredentials.storeCredential('payment', 'square', testData)
       ).rejects.toThrow();
     });
   });
@@ -181,7 +181,7 @@ describe('SecureCredentials', () => {
     });
 
     it('should retrieve and decrypt credential', async () => {
-      const testData = { apiKey: 'sk_test_123', secret: 'secret_value' };
+      const testData = { apiKey: 'EAAAtest123', secret: 'secret_value' };
       const encryptedData = await secureCredentials.encrypt(JSON.stringify(testData));
 
       mockStore.get.mockImplementation(() => ({
@@ -189,7 +189,7 @@ describe('SecureCredentials', () => {
           event.target.result = {
             id: 'test_credential',
             type: 'payment',
-            name: 'stripe',
+            name: 'square',
             encryptedData,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -217,7 +217,7 @@ describe('SecureCredentials', () => {
     });
 
     it('should return null for expired credential', async () => {
-      const testData = { apiKey: 'sk_test_123' };
+      const testData = { apiKey: 'EAAAtest123' };
       const encryptedData = await secureCredentials.encrypt(JSON.stringify(testData));
 
       mockStore.get.mockImplementation(() => ({
@@ -225,7 +225,7 @@ describe('SecureCredentials', () => {
           event.target.result = {
             id: 'expired_credential',
             type: 'payment',
-            name: 'stripe',
+            name: 'square',
             encryptedData,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -247,7 +247,7 @@ describe('SecureCredentials', () => {
     });
 
     it('should update existing credential', async () => {
-      const originalData = { apiKey: 'sk_test_123' };
+      const originalData = { apiKey: 'EAAAtest123' };
       const updatedData = { apiKey: 'sk_test_456', secret: 'new_secret' };
 
       // Mock existing credential
@@ -256,7 +256,7 @@ describe('SecureCredentials', () => {
           event.target.result = {
             id: 'test_credential',
             type: 'payment',
-            name: 'stripe',
+            name: 'square',
             encryptedData: 'mock-encrypted-data',
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -311,7 +311,7 @@ describe('SecureCredentials', () => {
         {
           id: 'cred1',
           type: 'payment',
-          name: 'stripe',
+          name: 'square',
           encryptedData: 'mock-data',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -347,7 +347,7 @@ describe('SecureCredentials', () => {
         {
           id: 'cred1',
           type: 'payment',
-          name: 'stripe',
+          name: 'square',
           encryptedData: 'mock-data',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -375,10 +375,10 @@ describe('SecureCredentials', () => {
   });
 
   describe('validateApiKey', () => {
-    it('should validate Stripe API keys', () => {
-      expect(secureCredentials.validateApiKey('sk_test_1234567890')).toBe(true);
-      expect(secureCredentials.validateApiKey('pk_live_1234567890')).toBe(true);
-      expect(secureCredentials.validateApiKey('invalid_key')).toBe(false);
+    it('should validate Square credentials', () => {
+      expect(secureCredentials.validateApiKey('EAAAl1234567890', 'square')).toBe(true);
+      expect(secureCredentials.validateApiKey('sandbox-sq0idb-1234567890', 'square')).toBe(true);
+      expect(secureCredentials.validateApiKey('sk_test_1234567890', 'square')).toBe(false);
     });
 
     it('should validate generic API keys', () => {

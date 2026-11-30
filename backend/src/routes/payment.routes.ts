@@ -6,8 +6,8 @@ import { authMiddleware } from '../middleware/authMiddleware';
 const router = Router();
 
 // Rent payment records for the dashboard Payments page (tenancy-scoped in the
-// controller). These paths are disjoint from the approval routes below and
-// from the Stripe router (routes/paymentRoutes.ts) mounted on the same prefix.
+// controller). These paths are disjoint from the approval routes below. Card
+// payments, refunds and invoices live under /api/square (routes/square.routes.ts).
 router.get('/overdue', authMiddleware.protect, paymentRecords.listOverduePayments);
 router.get('/', authMiddleware.protect, paymentRecords.listPaymentRecords);
 router.post('/', authMiddleware.protect, paymentRecords.createPaymentRecord);

@@ -156,7 +156,8 @@ const STAFF_NAV: NavigationItem[] = [
 
   nav('tenants', 'Tenants', PeopleIcon, '/tenants', 'management', { description: 'Tenant management' }),
   nav('leases', 'Leases', DescriptionIcon, '/leases', 'management', { description: 'Lease management and tracking' }),
-  nav('payments', 'Payments', AccountBalanceIcon, '/payments', 'management', { description: 'Payment records and processing' }),
+  nav('square-payments', 'Square Payments', PaymentsIcon, '/square-payments', 'main', { description: 'Charges, rent invoices and refunds via Square' }),
+  nav('payments', 'Rent Ledger', AccountBalanceIcon, '/payments', 'management', { description: 'Rent payment records' }),
   nav('maintenance-requests', 'Maintenance Requests', BuildIcon, '/maintenance-requests', 'management', { description: 'Maintenance request records' }),
   nav('work-orders', 'Work Orders', AssignmentIcon, '/work-orders', 'management', { description: 'Vendor work orders and quotes' }),
   nav('documents', 'Documents', FolderOpenIcon, '/documents', 'management', {
@@ -190,7 +191,7 @@ const STAFF_NAV: NavigationItem[] = [
 
 const TENANT_NAV: NavigationItem[] = [
   nav('dashboard', 'Home', HomeIcon, '/', 'main', { mobileTab: true, description: 'Your lease at a glance' }),
-  nav('my-payments', 'Payments', PaymentsIcon, '/my/payments', 'main', { mobileTab: true, description: 'Rent history' }),
+  nav('my-payments', 'Payments', PaymentsIcon, '/my/payments', 'main', { mobileTab: true, description: 'Card on file, invoices and rent' }),
   nav('my-maintenance', 'Maintenance', BuildIcon, '/my/maintenance', 'main', { mobileTab: true, description: 'Your repair requests' }),
   nav('my-documents', 'Documents', FolderOpenIcon, '/my/documents', 'main', { mobileTab: true, description: 'Lease and documents' }),
   nav('my-notifications', 'Notifications', NotificationsIcon, '/my/notifications', 'main', { mobileTab: true }),

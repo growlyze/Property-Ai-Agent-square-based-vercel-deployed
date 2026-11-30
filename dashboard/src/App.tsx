@@ -68,6 +68,7 @@ const UXReviewDashboard = lazy(() => import('./pages/UXReviewDashboard'));
 const MaintenanceRequestList = lazy(() => import('./pages/MaintenanceRequestList'));
 const WorkOrderList = lazy(() => import('./pages/WorkOrderList'));
 const PaymentList = lazy(() => import('./pages/PaymentList'));
+const SquarePayments = lazy(() => import('./pages/SquarePayments'));
 const DocumentList = lazy(() => import('./pages/DocumentList'));
 const DocumentSearch = lazy(() => import('./pages/DocumentSearch'));
 const FormsShowcase = lazy(() => import('./pages/FormsShowcase'));
@@ -245,6 +246,11 @@ function App() {
                         <Route path="payments" element={
                           <Suspense fallback={<div>Loading...</div>}>
                             <PaymentList />
+                          </Suspense>
+                        } />
+                        <Route path="square-payments" element={
+                          <Suspense fallback={<div>Loading...</div>}>
+                            <SquarePayments />
                           </Suspense>
                         } />
                         <Route path="documents" element={

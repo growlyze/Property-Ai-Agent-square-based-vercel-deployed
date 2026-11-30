@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import Stripe from 'stripe';
 import { Prisma, User } from '@prisma/client';
 import { vendorPaymentService } from '../services/vendorPayment.service';
 import { prisma } from '../config/database';
@@ -81,8 +80,12 @@ class VendorPaymentController {
       }
 
       const payment = await vendorPaymentService.initiatePayment(workOrderId);
-      return res.status(200).json(payment);
+      return res.status(201).json(payment);
     } catch (error) {
+      const message = (error as Error).message;
+      if (/not found|not assigned|already exists|does not have a cost/.test(message)) {
+        return res.status(400).json({ error: message });
+      }
       logger.error(`Error initiating payment: ${error}`);
       return res.status(500).json({ error: 'Failed to initiate payment.' });
     }
@@ -191,39 +194,6 @@ class VendorPaymentController {
     } catch (error) {
       logger.error(`Error getting payment history: ${error}`);
       return res.status(500).json({ error: 'Failed to get payment history.' });
-    }
-  }
-
-  /**
-   * POST /api/vendor-payments/stripe-webhooks
-   *
-   * AUTHN (P0): this endpoint is on the anonymous allowlist because Stripe
-   * cannot present a user JWT. Authenticity therefore comes from the provider
-   * SIGNATURE over the RAW request bytes — we never trust `req.body`, which is a
-   * re-serialized object Stripe did not sign. Fails closed with HTTP 400 when
-   * the signature or raw body is missing, or the signature does not verify.
-   */
-  async handleStripeWebhook(req: Request, res: Response) {
-    const signature = req.headers['stripe-signature'] as string | undefined;
-
-    if (!req.rawBody || !signature) {
-      return res.status(400).json({ error: 'Missing Stripe signature or raw request body.' });
-    }
-
-    let event: Stripe.Event;
-    try {
-      event = vendorPaymentService.verifyWebhookSignature(req.rawBody, signature);
-    } catch (error) {
-      logger.warn(`Rejected Stripe webhook with invalid signature: ${(error as Error).message}`);
-      return res.status(400).json({ error: 'Invalid Stripe signature.' });
-    }
-
-    try {
-      await vendorPaymentService.handleStripeWebhook(event);
-      return res.status(200).json({ received: true });
-    } catch (error) {
-      logger.error(`Error handling Stripe webhook: ${error}`);
-      return res.status(500).json({ error: 'Failed to handle Stripe webhook.' });
     }
   }
 }

@@ -87,12 +87,11 @@ app.use(cors({
 // Body parser configuration - MUST be before routes
 // Enhanced configuration to handle large payloads
 //
-// The `verify` hook stashes the RAW request bytes on `req.rawBody`. Stripe
-// webhooks are authenticated by a signature over the exact bytes received, so
-// `stripe.webhooks.constructEvent` needs that raw buffer — a parsed /
-// re-serialized `req.body` object can never verify. The webhook handlers in
-// controllers/vendorPayment.controller.ts and controllers/paymentController.ts
-// consume `req.rawBody` and fail closed when it is absent.
+// The `verify` hook stashes the RAW request bytes on `req.rawBody`. Square
+// webhooks are authenticated by an HMAC over the exact bytes received, so the
+// check in routes/square.routes.ts needs that raw buffer — a parsed /
+// re-serialized `req.body` object can never verify. It fails closed when the
+// raw body or signature is absent.
 app.use(express.json({
   limit: '100mb', // Parse JSON bodies with increased limit
   verify: (req, _res, buf) => {

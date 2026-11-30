@@ -63,7 +63,10 @@
     "install:all": "npm install",
     "bmad:refresh": "bmad-method install -f -i codex",
     "bmad:list": "bmad-method list:agents",
-    "bmad:validate": "bmad-method validate"
+    "bmad:validate": "bmad-method validate",
+    "vercel-build": "npm run prisma:generate --workspace=backend && node backend/scripts/build-vercel.js && npm run build --workspace=dashboard",
+    "db:push": "npm exec --workspace=backend -- prisma db push",
+    "db:seed:demo": "npm run db:seed --workspace=backend && npm run db:seed:demo --workspace=backend"
   },
   "devDependencies": {
     "@babel/plugin-proposal-logical-assignment-operators": "^7.20.7",

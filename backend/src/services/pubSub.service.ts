@@ -24,6 +24,8 @@ class PubSubService {
   // this catch the rejected connect() is an unhandled rejection, which
   // terminates Node. Real-time dashboard updates are simply unavailable.
   private async connect() {
+    // Vercel without REDIS_URL: skip, publish/subscribe below already degrade.
+    if (process.env.VERCEL === '1' && !process.env.REDIS_URL) return;
     try {
       await this.publisher.connect();
       await this.subscriber.connect();

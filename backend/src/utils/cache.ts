@@ -14,8 +14,11 @@ let redisAvailable = false;
 const isTest =
   process.env.NODE_ENV === 'test' || !!process.env.JEST_WORKER_ID;
 
+// On Vercel without REDIS_URL there is no Redis to reach; run without cache.
+const redisDisabled = process.env.VERCEL === '1' && !process.env.REDIS_URL;
+
 // Initialize Redis with error handling
-if (!isTest) {
+if (!isTest && !redisDisabled) {
   (async () => {
     try {
       redisClient = createClient({

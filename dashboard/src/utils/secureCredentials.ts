@@ -357,8 +357,9 @@ class SecureCredentialsManager {
 
     // Provider-specific validation
     switch (provider) {
-      case 'stripe':
-        return apiKey.startsWith('sk_') || apiKey.startsWith('pk_');
+      case 'square':
+        // Square access tokens start with EAAA; application ids with sq0idp- / sandbox-sq0idb-.
+        return apiKey.startsWith('EAAA') || /^(sandbox-)?sq0[a-z]{3}-/.test(apiKey);
       case 'paypal':
         return apiKey.length >= 20;
       case 'transunion':

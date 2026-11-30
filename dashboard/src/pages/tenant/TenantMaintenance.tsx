@@ -23,6 +23,8 @@ import {
 } from '@mui/material';
 import ReportProblemIcon from '@mui/icons-material/ReportProblem';
 import tenantPortalService, { MaintenancePriority } from '../../services/tenantPortalService';
+import SquareCardForm, { useSquareConfig } from '../../components/square/SquareCardForm';
+import { useMyCards } from '../../components/square/CardOnFile';
 import { apiErrorMessage } from '../../services/workOrderService';
 import {
   EmptyState,
@@ -51,6 +53,12 @@ function ReportIssueDialog({ open, onClose, onCreated }: { open: boolean; onClos
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<MaintenancePriority>('MEDIUM');
   const [touched, setTouched] = useState(false);
+  const qc = useQueryClient();
+  const squareCfg = useSquareConfig();
+  const cards = useMyCards();
+  const card = cards.data?.[0];
+  // Square card on file is required to request a repair once Square is enabled.
+  const needsCard = !!squareCfg.data?.enabled && !cards.isLoading && !card;
 
   const mutation = useMutation({
     mutationFn: tenantPortalService.createMaintenance,
@@ -69,7 +77,7 @@ function ReportIssueDialog({ open, onClose, onCreated }: { open: boolean; onClos
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (title.trim().length < 3 || description.trim().length < 5) return;
+    if (title.trim().length < 3 || description.trim().length < 5 || needsCard) return;
     mutation.mutate({ title: title.trim(), description: description.trim(), priority });
   };
 
@@ -130,13 +138,31 @@ function ReportIssueDialog({ open, onClose, onCreated }: { open: boolean; onClos
             {priority === 'EMERGENCY' && (
               <Alert severity="warning">If anyone is in danger, call emergency services first.</Alert>
             )}
+            {squareCfg.data?.enabled && (
+              <Box sx={{ border: '1px solid var(--color-border-default)', borderRadius: '12px', p: 2 }}>
+                <Typography sx={{ fontWeight: 700, mb: 0.5 }}>Payment card</Typography>
+                {card ? (
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }} data-testid="card-on-file">
+                    {(card.brand ?? 'Card').replace(/_/g, ' ')} •••• {card.last4} is on file with Square. Nothing is charged now; if this repair is billable it
+                    is charged only after the work is done and your manager approves it.
+                  </Typography>
+                ) : (
+                  <>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
+                      Save a card with Square to send your request. Nothing is charged now.
+                    </Typography>
+                    <SquareCardForm submitLabel="Save card" onSaved={() => qc.invalidateQueries({ queryKey: ['square-my-cards'] })} />
+                  </>
+                )}
+              </Box>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
           <Button onClick={onClose} disabled={mutation.isPending}>
             Cancel
           </Button>
-          <Button type="submit" variant="contained" disabled={mutation.isPending} data-testid="submit-issue">
+          <Button type="submit" variant="contained" disabled={mutation.isPending || needsCard} data-testid="submit-issue">
             {mutation.isPending ? 'Sending…' : 'Send request'}
           </Button>
         </DialogActions>

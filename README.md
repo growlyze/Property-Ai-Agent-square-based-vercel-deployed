@@ -8,6 +8,8 @@
 
 Growlyze Property AI Agent by [Growlyze](https://growlyze.com) is a comprehensive property management platform that leverages artificial intelligence to revolutionize property operations. Built with modern technologies and AI-powered features, it provides an integrated solution for property managers, owners, tenants, and contractors.
 
+> **Payments run on Square** (cards on file, repair charges on completion, monthly rent invoices with autopay, refunds, signed webhooks) and the whole app deploys to **Vercel**. See [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md).
+
 ## ✨ Key Features
 
 ### 🤖 AI-Powered Capabilities

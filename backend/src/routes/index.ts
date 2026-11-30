@@ -33,7 +33,8 @@ import notificationRoutes from './notificationRoutes';
 import vendorPerformanceRoutes from './vendorPerformanceRoutes';
 import backgroundCheckRoutes from './backgroundCheckRoutes';
 import auditRoutes from './auditRoutes';
-import paymentRoutes from './paymentRoutes';
+import squareRoutes from './square.routes';
+import cronRoutes from './cron.routes';
 import vendorPaymentRoutes from './vendorPayment.routes';
 import reminderRoutes from './reminderRoutes';
 import vendorRoutes from './vendor.routes';
@@ -125,14 +126,11 @@ router.use(`${API_PREFIX}/background-checks`, backgroundCheckRoutes);
 router.use(`${API_PREFIX}/audit`, auditRoutes);
 router.use(`${API_PREFIX}/vendor-payments`, vendorPaymentRoutes);
 router.use(`${API_PREFIX}/work-orders`, workOrderRoutes); // role-scoped work orders + quotes
-// Stripe billing router (customers / payment-intents / subscriptions / refunds /
-// invoices / webhooks …). Previously imported (line 31) but never mounted, so TS
-// elided the import and the whole router never loaded. Mounting it here both
-// wires the 14 routes and makes the import genuinely used. This is additive to
-// the dotted `payment.routes.ts` mounted at app.ts:179 under the same
-// `/api/payments` prefix: the two routers' path sets are disjoint. Every
-// non-webhook route carries its own isAuthenticated + checkRole guard.
-router.use(`${API_PREFIX}/payments`, paymentRoutes);
+// Square is the payment provider: cards on file, repair charges, rent invoices,
+// refunds and the signature-verified webhook (routes/square.routes.ts).
+router.use(`${API_PREFIX}/square`, squareRoutes);
+// Scheduled jobs triggered by Vercel Cron (CRON_SECRET bearer).
+router.use(`${API_PREFIX}/cron`, cronRoutes);
 router.use(`${API_PREFIX}/reminders`, reminderRoutes);
 router.use(`${API_PREFIX}/vendors`, vendorRoutes);
 router.use(`${API_PREFIX}/predictive-maintenance`, predictiveMaintenanceRoutes);

@@ -21,9 +21,12 @@ export const config = {
     url: process.env.REDIS_URL,
     password: process.env.REDIS_PASSWORD,
   },
-  stripe: {
-    secretKey: process.env.STRIPE_SECRET_KEY,
-    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  square: {
+    environment: process.env.SQUARE_ENVIRONMENT || 'sandbox',
+    accessToken: process.env.SQUARE_ACCESS_TOKEN,
+    applicationId: process.env.SQUARE_APPLICATION_ID,
+    locationId: process.env.SQUARE_LOCATION_ID,
+    webhookSignatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY,
   },
   paypal: {
     clientId: process.env.PAYPAL_CLIENT_ID,

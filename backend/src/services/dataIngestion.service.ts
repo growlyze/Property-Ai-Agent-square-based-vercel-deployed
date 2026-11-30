@@ -10,10 +10,10 @@ class DataIngestionService {
     return plaidService.createLinkToken(userId);
   }
 
-  async ingestFromStripe(data: any) {
-    // Placeholder for Stripe integration
-    logger.info('Ingesting data from Stripe...');
-    // Add your Stripe data processing logic here
+  async ingestFromSquare(data: any) {
+    // Placeholder for Square integration
+    logger.info('Ingesting data from Square...');
+    // Add your Square data processing logic here
   }
 
   async ingestFromCsv(data: any) {

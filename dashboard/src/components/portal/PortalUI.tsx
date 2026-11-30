@@ -34,6 +34,8 @@ const STATUS_COLOR: Record<string, ChipColor> = {
   PROCESSING: 'info',
   FAILED: 'error',
   REFUNDED: 'default',
+  INVOICED: 'warning',
+  CANCELED: 'default',
   // maintenance / work orders
   OPEN: 'warning',
   ASSIGNED: 'info',
