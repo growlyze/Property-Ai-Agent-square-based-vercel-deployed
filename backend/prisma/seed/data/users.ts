@@ -16,8 +16,8 @@ export const users: UserSeed[] = [
   {
     email: 'admin@growlyze.com',
     password: 'Password123!',
-    firstName: 'Admin',
-    lastName: 'User',
+    firstName: 'Muhammad',
+    lastName: '',
     phone: '555-123-4567',
     role: UserRole.ADMIN,
   },
