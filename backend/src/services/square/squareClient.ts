@@ -129,6 +129,23 @@ async function request<T = any>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path:
 export const listLocations = async () =>
   (await request<{ locations?: any[] }>('GET', '/v2/locations')).locations ?? [];
 
+const currencyCache = new Map<string, string>();
+
+/**
+ * The currency a Square location settles in (USD, AUD, CAD, GBP...). Square
+ * rejects payments whose currency differs from the location's, so every amount
+ * is sent in this currency. Cached per process; SQUARE_CURRENCY overrides.
+ */
+export async function locationCurrency(locationId: string): Promise<string> {
+  if (process.env.SQUARE_CURRENCY) return process.env.SQUARE_CURRENCY.toUpperCase();
+  const cached = currencyCache.get(locationId);
+  if (cached) return cached;
+  const loc = (await request<{ location?: any }>('GET', `/v2/locations/${encodeURIComponent(locationId)}`)).location;
+  const currency = String(loc?.currency || 'USD').toUpperCase();
+  currencyCache.set(locationId, currency);
+  return currency;
+}
+
 // ---- Customers & cards ------------------------------------------------------
 
 export const createCustomer = async (input: {
@@ -251,6 +268,7 @@ export const createAndPublishInvoice = async (input: {
   title: string;
   description?: string;
   cardId?: string;
+  currency?: string;
 }) => {
   const created = (
     await request<{ invoice: any }>('POST', '/v2/invoices', {
@@ -274,7 +292,8 @@ export const createAndPublishInvoice = async (input: {
               },
         ],
         delivery_method: 'EMAIL',
-        accepted_payment_methods: { card: true, square_gift_card: false, bank_account: true },
+        // ACH bank transfer is US-only; other countries accept cards.
+        accepted_payment_methods: { card: true, square_gift_card: false, bank_account: (input.currency ?? 'USD') === 'USD' },
         title: input.title,
         description: input.description,
       },

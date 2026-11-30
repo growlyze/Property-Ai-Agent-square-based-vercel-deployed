@@ -55,6 +55,7 @@ export interface SquarePayment {
 export interface SquareOverview {
   provider: {
     name: 'Square';
+    currency: string | null;
     environment: 'sandbox' | 'production';
     configured: boolean;
     cardFormReady: boolean;

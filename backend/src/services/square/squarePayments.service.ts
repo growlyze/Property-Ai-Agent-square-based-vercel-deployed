@@ -2,7 +2,7 @@ import { Prisma, SquarePayment } from '@prisma/client';
 import { prisma } from '../../config/database';
 import logger from '../../utils/logger';
 import * as square from './squareClient';
-import { SquareApiError, squareConfig } from './squareClient';
+import { SquareApiError, squareConfig, locationCurrency } from './squareClient';
 
 /**
  * Square payments: the single payment provider for Property AI Agent.
@@ -27,7 +27,6 @@ export class PaymentError extends Error {
   }
 }
 
-const CURRENCY = 'USD';
 const INVOICE_DUE_DAYS = 7;
 
 export const toCents = (dollars: number | null | undefined): number =>
@@ -61,6 +60,7 @@ export function publicConfig() {
     enabled: squareConfig.isWebPaymentsReady,
     applicationId: squareConfig.applicationId ?? null,
     locationId: squareConfig.defaultLocationId ?? null,
+    currency: process.env.SQUARE_CURRENCY?.toUpperCase() ?? null,
     sdkUrl:
       squareConfig.environment === 'production'
         ? 'https://web.squarecdn.com/v1/square.js'
@@ -82,7 +82,8 @@ export async function ensureCustomer(userId: string): Promise<string> {
     givenName: user.firstName,
     familyName: user.lastName,
     email: user.email,
-    phone: user.phone ?? undefined,
+    // Square validates phone numbers strictly; only send a full E.164 number.
+    phone: user.phone && /^\+\d{8,15}$/.test(user.phone.replace(/[\s()-]/g, '')) ? user.phone.replace(/[\s()-]/g, '') : undefined,
     referenceId: user.id,
   });
   await prisma.user.update({ where: { id: user.id }, data: { squareCustomerId: customer.id } });
@@ -225,6 +226,7 @@ async function issueInvoice(row: SquarePayment, opts: { customerId: string; titl
     title: opts.title,
     description: opts.description,
     cardId: opts.cardId,
+    currency: row.currency,
   });
   return { order, invoice };
 }
@@ -264,6 +266,7 @@ export async function chargeWorkOrder(workOrderId: string, amountOverride?: numb
   }
 
   const locationId = locationFor(mr.Rental);
+  const currency = await locationCurrency(locationId);
   const description = `Repair: ${wo.title} (${mr.Rental.title})`;
 
   // Claim the row atomically. Create fails with P2002 if another request beat us;
@@ -276,7 +279,7 @@ export async function chargeWorkOrder(workOrderId: string, amountOverride?: numb
           kind: 'REPAIR',
           status: 'PENDING',
           amountCents,
-          currency: CURRENCY,
+          currency,
           description,
           payerId: mr.requestedById,
           rentalId: mr.rentalId,
@@ -297,6 +300,7 @@ export async function chargeWorkOrder(workOrderId: string, amountOverride?: numb
       data: {
         status: 'PENDING',
         amountCents,
+        currency,
         description,
         squareLocationId: locationId,
         attempts: { increment: 1 },
@@ -317,7 +321,7 @@ export async function chargeWorkOrder(workOrderId: string, amountOverride?: numb
         idempotencyKey: keyBase,
         sourceId: card.squareCardId,
         customerId,
-        amount: { amount: amountCents, currency: CURRENCY },
+        amount: { amount: amountCents, currency },
         locationId,
         referenceId: row.id,
         note: description.slice(0, 500),
@@ -412,6 +416,7 @@ export async function createRentInvoice(leaseId: string, period: string = period
   if (already && already.status !== 'FAILED') return { created: false, payment: paymentDto(already) };
 
   const locationId = locationFor(lease.Rental);
+  const currency = await locationCurrency(locationId);
   const title = `Rent ${period} - ${lease.Rental.title}`;
   const row =
     already ??
@@ -420,7 +425,7 @@ export async function createRentInvoice(leaseId: string, period: string = period
         kind: 'RENT',
         status: 'PENDING',
         amountCents,
-        currency: CURRENCY,
+        currency,
         description: title,
         payerId: lease.tenantId,
         rentalId: lease.rentalId,
@@ -697,9 +702,15 @@ export async function overview(rentalScope: Record<string, unknown> | undefined)
     prisma.squarePayment.findMany({ where, include: PAYMENT_INCLUDE, orderBy: { updatedAt: 'desc' }, take: 6 }),
   ]);
 
+  const currency =
+    squareConfig.isConfigured && squareConfig.defaultLocationId
+      ? await locationCurrency(squareConfig.defaultLocationId).catch(() => null)
+      : null;
+
   return {
     provider: {
       name: 'Square',
+      currency,
       environment: squareConfig.environment,
       configured: squareConfig.isConfigured,
       cardFormReady: squareConfig.isWebPaymentsReady,

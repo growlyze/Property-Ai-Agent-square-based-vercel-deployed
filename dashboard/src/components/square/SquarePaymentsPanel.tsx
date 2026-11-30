@@ -83,6 +83,7 @@ export default function SquarePaymentsPanel() {
                 color={q.data.provider.configured ? 'success' : 'error'}
                 variant="outlined"
               />
+              {q.data.provider.currency && <Chip size="small" label={q.data.provider.currency} variant="outlined" />}
               <Chip size="small" label={q.data.provider.webhooksConfigured ? 'Webhooks on' : 'Webhooks off'} variant="outlined" />
             </Stack>
           )}
