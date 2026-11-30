@@ -313,7 +313,10 @@ export async function chargeWorkOrder(workOrderId: string, amountOverride?: numb
 
   const customerId = await ensureCustomer(mr.requestedById);
   const card = await defaultCard(mr.requestedById);
-  const keyBase = `wo_${wo.id}_${row.attempts}`; // payments allow <= 45 chars
+  // Keyed on the payment row's own cuid (unique across databases), never on
+  // business ids that a reseed or a second environment could reuse against the
+  // same Square account. Payments allow <= 45 chars: 'wo_' + 25 + '_' + n.
+  const keyBase = `wo_${row.id}_${row.attempts}`;
 
   if (card) {
     try {
@@ -367,7 +370,7 @@ async function fallbackToInvoice(row: SquarePayment, customerId: string, descrip
       title: description.slice(0, 255),
       description: `${reason}. Please pay this invoice online.`,
       dueDate: addDays(new Date(), INVOICE_DUE_DAYS),
-      keyBase: `woinv_${row.workOrderId}_${row.attempts}`,
+      keyBase: `woinv_${row.id}_${row.attempts}`,
     });
     const updated = await prisma.squarePayment.update({
       where: { id: row.id },
@@ -453,7 +456,7 @@ export async function createRentInvoice(leaseId: string, period: string = period
       description: card ? `Autopay with ${card.brand ?? 'card'} ending ${card.last4 ?? ''}` : 'Pay online with card or bank transfer.',
       dueDate,
       cardId: card?.squareCardId,
-      keyBase: `rent_${leaseId}_${period}_${row.attempts}`,
+      keyBase: `rent_${row.id}_${row.attempts}`,
     });
     const updated = await prisma.squarePayment.update({
       where: { id: row.id },
