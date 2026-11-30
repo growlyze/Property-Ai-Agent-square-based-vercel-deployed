@@ -207,3 +207,7 @@ Icon
 *~
 .directory
 .Trash-*
+.vercel
+
+.vercel
+.env*
